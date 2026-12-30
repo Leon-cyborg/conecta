@@ -1,0 +1,481 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ICE Conecta · API local",
+    "version": "1.0.0",
+    "description": "Demostración con datos ficticios de ICE, CNFL y RACSA. La lectura es compartida y X-Agency simula el rol en las escrituras. No proporciona autenticación. Las fechas se expresan en UTC."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765"
+    }
+  ],
+  "paths": {
+    "/api/v1/cases": {
+      "get": {
+        "summary": "Consultar solicitudes con su historial",
+        "operationId": "listCases",
+        "responses": {
+          "200": {
+            "description": "Solicitudes compartidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Case"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "summary": "Enviar una solicitud a otra entidad",
+        "operationId": "createCase",
+        "description": "La entidad de origen se obtiene de X-Agency y debe ser distinta del destino. Toda solicitud comienza en Pendiente.",
+        "parameters": [
+          {
+            "name": "X-Agency",
+            "in": "header",
+            "required": true,
+            "description": "Entidad que realiza la operación. Solo simula identidad en esta demostración local.",
+            "schema": {
+              "$ref": "#/components/schemas/Agency"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Clave por entidad de origen para reintentar el mismo envío sin duplicar solicitudes. Cambiar el contenido con la misma clave genera un conflicto.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCase"
+              },
+              "example": {
+                "title": "Verificar enlace de prueba",
+                "target": "RACSA",
+                "priority": "Media",
+                "note": "Coordinar una prueba en el entorno de demostración."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Solicitud ya registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Solicitud creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/Media"
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{id}": {
+      "patch": {
+        "summary": "Avanzar el estado como entidad de destino",
+        "operationId": "advanceCase",
+        "description": "Se permite un solo paso por operación en el orden Pendiente → En curso → Resuelto.",
+        "parameters": [
+          {
+            "name": "X-Agency",
+            "in": "header",
+            "required": true,
+            "description": "Entidad que realiza la operación. Solo simula identidad en esta demostración local.",
+            "schema": {
+              "$ref": "#/components/schemas/Agency"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              },
+              "example": {
+                "status": "En curso",
+                "note": "Iniciamos la verificación."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Solicitud actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Solicitud inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/Media"
+          }
+        }
+      }
+    },
+    "/api/v1/kpis": {
+      "get": {
+        "summary": "Consultar indicadores globales de las tres entidades",
+        "operationId": "getKpis",
+        "responses": {
+          "200": {
+            "description": "Indicadores del conjunto completo de solicitudes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kpis"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Agency": {
+        "type": "string",
+        "enum": [
+          "ICE",
+          "CNFL",
+          "RACSA"
+        ]
+      },
+      "Status": {
+        "type": "string",
+        "enum": [
+          "Pendiente",
+          "En curso",
+          "Resuelto"
+        ]
+      },
+      "NewCase": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "target"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Agency"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "Alta",
+              "Media",
+              "Baja"
+            ],
+            "default": "Media"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "Change": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "En curso",
+              "Resuelto"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "Case": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "origin",
+          "target",
+          "status",
+          "priority",
+          "created_at",
+          "updated_at",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Agency"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Agency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "Alta",
+              "Media",
+              "Baja"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          }
+        }
+      },
+      "Entry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "agency",
+          "status",
+          "note",
+          "at"
+        ],
+        "properties": {
+          "agency": {
+            "$ref": "#/components/schemas/Agency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Kpis": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "pending",
+          "in_progress",
+          "resolved",
+          "resolution_rate",
+          "avg_resolution_hours"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "in_progress": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "resolved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "resolution_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Porcentaje de solicitudes resueltas sobre el total."
+          },
+          "avg_resolution_hours": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Tiempo medio entre creación y resolución en horas. Nulo si no hay solicitudes resueltas."
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Invalid": {
+        "description": "Campos, entidad o JSON inválidos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Host o entidad sin permiso para esta operación",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Transición inválida o clave de idempotencia reutilizada con otros datos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "El cuerpo supera 32 KiB",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Media": {
+        "description": "Se requiere application/json",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Conecta · Grupo ICE | Demo</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="wrap flex">
+<strong class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#2357dd" d="M2 11 18 2l16 9-7 4-9-5-9 5v7l9 5 9-5 7 4-16 9-16-9Z"/><path fill="#09aea2" d="m13 18 7-4 7 4-7 4Z"/></svg>Conecta</strong>
+<nav><button class="active">Resumen</button><button>Solicitudes</button><button>API</button></nav>
+<label class="profile">Actuar como <select id="agency"><option>ICE</option><option>CNFL</option><option>RACSA</option></select></label>
+</div></header>
+<main class="wrap">
+<div class="flex heading"><div><small>GRUPO ICE <span> / </span> DEMOSTRACIÓN LOCAL</small><h1>Resumen corporativo</h1></div>
+<button class="primary" id="create"><b>＋</b> Nueva solicitud</button></div>
+<p role="alert" id="warning" hidden></p>
+<section id="summary">
+<div id="metrics"></div>
+<div class="charts">
+<article><div class="flex"><h2>Solicitudes por empresa</h2><div class="legend"><i></i>Recibidas <i></i>Enviadas</div></div><div id="bars"></div></article>
+<article><h2>Estado de las solicitudes</h2><div class="distribution"><div id="ring"></div><div id="legend"></div></div></article>
+</div></section>
+<article id="list"><div class="flex tools"><h2 id="tableTitle">Últimas solicitudes</h2><button id="more">Ver todas →</button>
+<div id="filters" hidden><input type="search" id="query" placeholder="Buscar asunto o número" aria-label="Buscar">
+<select id="box" aria-label="Bandeja"><option>Todas las empresas</option><option>Recibidas</option><option>Enviadas</option></select>
+<select id="state" aria-label="Estado"><option>Todos los estados</option><option>Pendiente</option><option>En curso</option><option>Resuelto</option></select></div></div>
+<div class="scroll"><table><thead><tr><th>Solicitud</th><th>Origen → Destino</th><th>Prioridad</th><th>Estado</th><th>Actualización</th><th></th></tr></thead><tbody></tbody></table></div></article>
+<article id="api" hidden><h2>API REST · v1</h2><p>Datos simulados. Las escrituras usan JSON y la cabecera X-Agency con ICE, CNFL o RACSA. Esta cabecera simula la identidad.</p>
+<p><a href="/api/v1/cases" target="_blank">GET /api/v1/cases</a>  ·  Solicitudes e historial</p>
+<p><a href="/api/v1/kpis" target="_blank">GET /api/v1/kpis</a>  ·  Indicadores corporativos</p>
+<p>Ejemplo de creación en PowerShell</p><pre></pre>
+<a href="/openapi.json" download>Descargar contrato OpenAPI</a></article>
+<footer class="flex"><span>ICE &nbsp; · &nbsp; CNFL &nbsp; · &nbsp; RACSA</span><span id="sync"></span></footer>
+</main><dialog></dialog><div id="toast" role="status" hidden></div></body></html>
